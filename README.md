@@ -1,13 +1,25 @@
 # ExercisingProtectionPractices
-This project containts lab 1 and lab 2 of the 6.858 spring 2020 lab from MIT, it serves as an introduction to server-side sandboxing and privilege separation within the context of the straightforward Python online application "zoobar," which allows users to exchange "zoobars" (credits) with one another. Using the provided code we developed a privilege-separated web server, investigated any security holes, and divided the application code into lower-privileged areas in order to lessen the impact of any potential flaws. Additionally, we looked for buffer overflows vulnerabilities and how they may be used to upload code to a server remotely and bypass non-executable stack security.
 
-Both labs wwere used as a learning aid for a new programming language or other infrastructure. For instance, i had to understand C programming language, x86 assembly language, gdb, etc. in order to verify some of the security holes. One has to have a comprehensive awareness of a range of infrastructure components to understand attacks and defenses in real-world circumstances. Because security weaknesses regularly occur in unexpected settings, it requires in-depth expertise to develop exploits and countermeasures against them.
+Labs 1 and 2 of MIT 6.858 (Computer Systems Security, spring 2020). The labs use "zoobar", a small Python web application where users trade credits called zoobars, to practice server-side sandboxing and privilege separation. Using the provided code, we built a privilege-separated web server, looked for security holes, and split the application into lower-privileged parts to limit the damage of any single flaw. We also found buffer-overflow vulnerabilities and used them to run code on the server remotely and bypass non-executable stack protection.
 
-The following issues needed to be resolved for lab#1: 
-* Safeguard both tokens and passwords entered by users in the zoobar site.
-* Configure the authentication service and what can run in the client.
-* Configure how to handle a new user authentication.
-* Fix any buffer overflows present.
-* Manage permision and service aquisition.
+The labs also meant learning new tools quickly: I had to learn C, x86 assembly, and gdb to confirm several of the vulnerabilities. Understanding real attacks and defenses takes broad knowledge of the infrastructure involved, because security weaknesses often show up in unexpected places.
 
-The following issues needed to be resolved for lab#2: 
+## Lab 1
+
+* Protect the tokens and passwords that users enter on the zoobar site.
+* Configure the authentication service and what can run on the client.
+* Handle authentication for new users.
+* Fix the buffer overflows in the web server.
+* Manage permissions and access to services.
+
+## Lab 2
+
+* Split zoobar into separate services (`zook.conf`), each running as its own user inside a chroot jail (`chroot-setup.sh`).
+* Move authentication into a separate RPC service (`zoobar/auth-server.py`) with its own credentials database.
+* Hash and salt stored passwords with PBKDF2 (`zoobar/pbkdf2.py`).
+* Move zoobar transfers into an isolated bank service (`zoobar/bank-server.py`).
+* Run user profile code in a sandbox (`zoobar/profile-server.py`, `zoobar/sandboxlib.py`).
+
+## Tools
+
+C, x86 assembly, Python, gdb, Linux chroot and user IDs.

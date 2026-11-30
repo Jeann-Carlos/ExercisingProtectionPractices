@@ -15,3 +15,9 @@
 /submit.token
 /zoobar/db
 /lab*-handin.tar.gz
+
+# editor and debugger leftovers
+*.swp
+*.save
+.gdb_history
+.vimrc
