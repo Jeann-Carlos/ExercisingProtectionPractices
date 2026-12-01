@@ -41,7 +41,7 @@ static int start_daemon(int fd) {
     /* receive url patterns of all services */
     for (i = 0; i != nsvcs; ++i)
     {
-        char url[1024], regexp[1024];
+        char url[1024], regexp[sizeof(url) + 4];  /* room for "^(" and ")$" */
         if (recvfd(fd, url, sizeof(url), &svcfds[i]) <= 0)
             err(1, "recvfd svc %d", i + 1);
        /* parens are necessary here so that regexes like a|b get

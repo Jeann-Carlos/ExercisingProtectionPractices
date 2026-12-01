@@ -156,14 +156,18 @@ const char *http_request_headers(int fd)
                 buf[i] = '_';
         }
 
-        /* Decode URL escape sequences in the value */
+        /* Decode URL escape sequences in the value. The decoded value is
+           never longer than the encoded one, so this check bounds it. */
+        if (strlen(sp) >= sizeof(value))
+            return "Header value too long";
         url_decode(value, sp);
 
         /* Store header in env. variable for application code */
         /* Some special headers don't use the HTTP_ prefix. */
         if (strcmp(buf, "CONTENT_TYPE") != 0 &&
             strcmp(buf, "CONTENT_LENGTH") != 0) {
-            sprintf(envvar, "HTTP_%s", buf);
+            if (snprintf(envvar, sizeof(envvar), "HTTP_%s", buf) >= (int) sizeof(envvar))
+                return "Header name too long";
             setenv(envvar, value, 1);
         } else {
             setenv(buf, value, 1);
@@ -345,11 +349,16 @@ void http_serve_file(int fd, const char *pn)
     close(filefd);
 }
 
-void dir_join(char *dst, const char *dirname, const char *filename) {
-    strcpy(dst, dirname);
-    if (dst[strlen(dst) - 1] != '/')
-        strcat(dst, "/");
-    strcat(dst, filename);
+/* Joins a directory and a file name into dst, which holds size bytes.
+   Returns -1, leaving dst unchanged, if the result does not fit. */
+static int dir_join(char *dst, size_t size, const char *dirname, const char *filename) {
+    size_t len = strlen(dirname);
+    const char *sep = (len > 0 && dirname[len - 1] == '/') ? "" : "/";
+    int n = snprintf(NULL, 0, "%s%s%s", dirname, sep, filename);
+    if (n < 0 || (size_t) n >= size)
+        return -1;
+    snprintf(dst, size, "%s%s%s", dirname, sep, filename);
+    return 0;
 }
 
 void http_serve_directory(int fd, const char *pn) {
@@ -360,9 +369,15 @@ void http_serve_directory(int fd, const char *pn) {
     int i;
 
     for (i = 0; indices[i]; i++) {
-        dir_join(name, pn, indices[i]);
+        if (dir_join(name, sizeof(name), pn, indices[i]) < 0) {
+            http_err(fd, 500, "Request too long");
+            return;
+        }
         if (stat(name, &st) == 0 && S_ISREG(st.st_mode)) {
-            dir_join(name, getenv("SCRIPT_NAME"), indices[i]);
+            if (dir_join(name, sizeof(name), getenv("SCRIPT_NAME"), indices[i]) < 0) {
+                http_err(fd, 500, "Request too long");
+                return;
+            }
             break;
         }
     }
@@ -415,13 +430,13 @@ void http_serve_executable(int fd, const char *pn)
                 fdprintf(fd, "%s\r\n", buf);
             } else {
                 ret = snprintf(pheaders, headerslen, "%s\r\n", buf);
-                pheaders += ret;
-                headerslen -= ret;
-                if (headerslen == 0) {
+                if (ret < 0 || ret >= headerslen) {
                     http_err(fd, 500, "Too many script headers");
                     close(pipefd[0]);
                     return;
                 }
+                pheaders += ret;
+                headerslen -= ret;
             }
         }
 
@@ -471,7 +486,7 @@ void url_decode(char *dst, const char *src)
     }
 }
 
-void env_deserialize(const char *env, size_t len)
+void env_deserialize(char *env, size_t len)
 {
     for (;;)
     {

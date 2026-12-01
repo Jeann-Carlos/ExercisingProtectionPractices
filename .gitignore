@@ -21,3 +21,8 @@
 *.save
 .gdb_history
 .vimrc
+
+# Build outputs
+/http_test
+/shellcode
+/file

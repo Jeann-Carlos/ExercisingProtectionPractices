@@ -1,0 +1,22 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install OpenSSL headers
+        run: sudo apt-get update && sudo apt-get install -y libssl-dev
+      - name: Build the web server
+        run: make CFLAGS="-m64 -g -std=c99 -Wall -Werror -D_GNU_SOURCE"
+      - name: Build the shellcode
+        run: make shellcode CFLAGS="-m64 -g -std=c99 -Wall -Werror -D_GNU_SOURCE"
+      - name: Run the parser tests
+        run: make test

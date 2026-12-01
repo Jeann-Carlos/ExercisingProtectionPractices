@@ -9,6 +9,23 @@ all: $(PROGS)
 
 zookld zookd zookfs: %: %.o http.o
 
+# Lab 1 shellcode: shellcode.bin is the raw machine code assembled from
+# shellcode.S, and run-shellcode loads a .bin file and runs it.
+%.bin: %.o
+	objcopy -S -O binary -j .text $< $@
+
+.PHONY: shellcode
+shellcode: shellcode.bin run-shellcode
+
+
+# Unit tests for the request parser in http.c, built with AddressSanitizer
+# so that any buffer overflow fails the run. Needs no root or chroot.
+.PHONY: test
+test: http_test
+	./http_test
+
+http_test: tests/http_test.c http.c http.h
+	$(CC) -m64 -g -std=c99 -Wall -D_GNU_SOURCE -fsanitize=address,undefined -I. -o $@ tests/http_test.c http.c
 
 .PHONY: check
 check:
@@ -27,7 +44,7 @@ fix-flask: fix-flask.sh
 
 .PHONY: clean
 clean:
-	rm -f *.o *.pyc *.bin $(PROGS)
+	rm -f *.o *.pyc *.bin $(PROGS) run-shellcode http_test
 
 
 lab%-handin.tar.gz: clean
